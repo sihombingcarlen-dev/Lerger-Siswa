@@ -12,7 +12,8 @@
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div>
         <h1 class="text-base sm:text-lg font-bold leading-tight">E-Leger Aktivitas Asrama</h1>
-        <p id="statusText" class="text-xs text-emerald-100">Mode Offline / Belum terhubung ke Apps Script</p>
+        <p id="statusText" class="text-xs text-emerald-100">Penyimpanan lokal aktif</p>
+        <p id="pendingBadge" class="text-[11px] text-amber-200 font-semibold"></p>
       </div>
       <div class="flex items-center gap-2">
         <button id="btnToggleConn" type="button" class="bg-emerald-950/70 hover:bg-emerald-950 text-white text-xs font-semibold px-3 py-2 rounded-lg border border-emerald-500/40">
@@ -29,7 +30,7 @@
     <!-- Panel Koneksi Google Apps Script -->
     <section id="connPanel" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="font-bold text-sm text-slate-800">Pengaturan Koneksi Google Apps Script</h2>
+        <h2 class="font-bold text-sm text-slate-800">Pengaturan Koneksi & Sinkronisasi</h2>
         <button id="btnCloseConn" type="button" class="text-xs text-slate-500 hover:text-slate-800">Tutup</button>
       </div>
       <div>
@@ -42,10 +43,16 @@
           Simpan URL
         </button>
         <button id="btnTestConn" type="button" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold px-3.5 py-2 rounded-lg">
-          Uji Koneksi & Muat Data
+          Muat dari Sheets
+        </button>
+        <button id="btnSyncPending" type="button" class="bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold px-3.5 py-2 rounded-lg">
+          Sinkronkan ke Sheets
         </button>
         <button id="btnSeedSheet" type="button" class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg">
-          Kirim Data Awal ke Sheet
+          Kirim Semua Data ke Sheet
+        </button>
+        <button id="btnResetLocal" type="button" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold px-3.5 py-2 rounded-lg">
+          Reset Data Lokal
         </button>
       </div>
       <p id="connFeedback" class="text-xs text-slate-600"></p>
@@ -109,7 +116,7 @@
         </div>
       </section>
 
-      <!-- Perilaku Siswa (Bebas ketik huruf / karakter apa pun) -->
+      <!-- Perilaku Siswa -->
       <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
         <div class="border-b border-slate-100 pb-2">
           <h2 class="font-bold text-sm text-emerald-900">Perilaku Siswa</h2>
@@ -286,43 +293,44 @@
   </main>
 
   <script>
-    // URL Web App /exec dari deployment Anda
     const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzliljEyaugpFiL1ufoU8vBVt3-ZhZDg9gWlZtYHiah2cct9Pt546hzZotBPdmQtd7w/exec";
-    const STORAGE_URL_KEY = "eleger_asrama_gas_url_v3";
+    const STORAGE_URL_KEY = "eleger_asrama_gas_url_v4";
+    const STORAGE_DATA_KEY = "eleger_asrama_students_v4";
+    const STORAGE_PENDING_KEY = "eleger_asrama_pending_keys_v4";
 
     const INITIAL_STUDENTS = [
-      [1,"ANDICHA ANGELINA TELAUMBANUA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [2,"CARLICYA QUENNSHERA ZEBUA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [3,"CHESI LETHISA NAINGGOLAN","X","","","UC","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [4,"CHIQUILA ELORA SIMARMATA","X","","","UC","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [5,"CHRISTANTI JUNIARTA MANURUNG","X","","","UC","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [6,"GIOVANNA CATHRINE ELONI LAIA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [7,"GLORIA EVELIN ARITONANG","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [8,"IRENE SEPTIANA ARITONANG","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [9,"KEY PATRICIA GIAWA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [10,"KEYSA CHRISTINA MANURUNG","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [11,"KEYSIA DAMERIA SITORUS","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [12,"MARISTELLA D SITOMPUL","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [13,"MUTIARA SIJABAT","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [14,"NOLA MARISKA SIHOTANG","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [15,"RUTH TIARA J. SITOMPUL","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [16,"VICKA ZEEFANYA NADEAK","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [17,"ANDINI HASIBUAN","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [18,"AYU MIFTAHUSSYIFA LUBIS","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [19,"RITA ANGGRAINI","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [20,"IRBI NANDA AMIRAH SIHOMBING","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [21,"KAYYASAH ADLI PUTRI HASIBUAN","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [22,"MARETYA Y SIPAHUTAR","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [23,"MYIESHA DWI IRAWAN","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [24,"NEYSA SALIM SAMOSIR","X","","","UC","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [25,"NUR AINUN SIREGAR","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [26,"RATU SITI RUKDIANA HARIYANTI DALIMUNTHE","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [27,"SALSABILLA YASMIN","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [28,"SURAYYA ANANDITA IBRAHIM HARAHAP","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [29,"SYIFA KIRANA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [30,"TALITA ULFA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [31,"YASMINE TGIFY ARLIA TAMEBAHA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
-      [32,"ZIFANA LATISHA NINGRUM","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""]
+      [1,"ANDICHA ANGELINA TELAUMBANUA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [2,"CARLICYA QUENNSHERA ZEBUA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [3,"CHESI LETHISA NAINGGOLAN","X","","","UC","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [4,"CHIQUILA ELORA SIMARMATA","X","","","UC","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [5,"CHRISTANTI JUNIARTA MANURUNG","X","","","UC","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [6,"GIOVANNA CATHRINE ELONI LAIA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [7,"GLORIA EVELIN ARITONANG","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [8,"IRENE SEPTIANA ARITONANG","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [9,"KEY PATRICIA GIAWA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [10,"KEYSA CHRISTINA MANURUNG","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [11,"KEYSIA DAMERIA SITORUS","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [12,"MARISTELLA D SITOMPUL","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [13,"MUTIARA SIJABAT","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [14,"NOLA MARISKA SIHOTANG","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [15,"RUTH TIARA J. SITOMPUL","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [16,"VICKA ZEEFANYA NADEAK","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [17,"ANDINI HASIBUAN","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [18,"AYU MIFTAHUSSYIFA LUBIS","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [19,"RITA ANGGRAINI","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [20,"IRBI NANDA AMIRAH SIHOMBING","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [21,"KAYYASAH ADLI PUTRI HASIBUAN","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [22,"MARETYA Y SIPAHUTAR","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [23,"MYIESHA DWI IRAWAN","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [24,"NEYSA SALIM SAMOSIR","X","","","UC","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [25,"NUR AINUN SIREGAR","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [26,"RATU SITI RUKDIANA HARIYANTI DALIMUNTHE","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [27,"SALSABILLA YASMIN","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [28,"SURAYYA ANANDITA IBRAHIM HARAHAP","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [29,"SYIFA KIRANA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [30,"TALITA ULFA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [31,"YASMINE TGIFY ARLIA TAMEBAHA","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""],
+      [32,"ZIFANA LATISHA NINGRUM","X","","","UCM","Henny Efrida Sitinjak","","","","","", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Batuk,Pilek, Demam","",""]
     ].map(row => {
       const arr = row.slice(0, 60);
       while (arr.length < 60) arr.push("");
@@ -335,12 +343,60 @@
       return arr;
     }
 
-    let students = JSON.parse(JSON.stringify(INITIAL_STUDENTS));
+    function loadLocalStudents() {
+      try {
+        const raw = localStorage.getItem(STORAGE_DATA_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(INITIAL_STUDENTS));
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map(padRow60);
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(INITIAL_STUDENTS));
+    }
+
+    function saveLocalStudents() {
+      localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(students));
+    }
+
+    function getPendingIndices() {
+      try {
+        const raw = localStorage.getItem(STORAGE_PENDING_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setPendingIndices(indices) {
+      const unique = Array.from(new Set(indices)).filter(i => i >= 0 && i < students.length);
+      localStorage.setItem(STORAGE_PENDING_KEY, JSON.stringify(unique));
+      updateStatusDisplay();
+    }
+
+    function markPending(idx) {
+      const list = getPendingIndices();
+      if (!list.includes(idx)) {
+        list.push(idx);
+        setPendingIndices(list);
+      } else {
+        updateStatusDisplay();
+      }
+    }
+
+    function clearPending(idx) {
+      const list = getPendingIndices().filter(i => i !== idx);
+      setPendingIndices(list);
+    }
+
+    let students = loadLocalStudents();
     let currentIndex = 0;
 
     const studentSelect = document.getElementById("studentSelect");
     const studentCounter = document.getElementById("studentCounter");
     const statusText = document.getElementById("statusText");
+    const pendingBadge = document.getElementById("pendingBadge");
     const connPanel = document.getElementById("connPanel");
     const gasUrlInput = document.getElementById("gasUrlInput");
     const connFeedback = document.getElementById("connFeedback");
@@ -351,19 +407,35 @@
 
     function setGasUrl(url) {
       localStorage.setItem(STORAGE_URL_KEY, url.trim());
-      updateConnectionBadge();
+      updateStatusDisplay();
     }
 
-    function updateConnectionBadge() {
-      const url = getGasUrl();
-      if (url) {
-        statusText.textContent = "Terhubung ke Google Apps Script";
+    function updateStatusDisplay() {
+      const pending = getPendingIndices();
+      const hasUrl = Boolean(getGasUrl());
+      if (pending.length > 0) {
+        pendingBadge.textContent = `${pending.length} data siswa tersimpan lokal & menunggu sinkronisasi ke Sheets`;
       } else {
-        statusText.textContent = "Belum terhubung — klik Koneksi untuk menempel URL /exec";
+        pendingBadge.textContent = "";
+      }
+      if (!statusText.dataset.custom) {
+        statusText.textContent = hasUrl
+          ? "Penyimpanan lokal aktif • Terhubung ke Google Apps Script"
+          : "Penyimpanan lokal aktif • Mode Offline / Belum terhubung";
       }
     }
 
+    function setTransientStatus(msg) {
+      statusText.dataset.custom = "1";
+      statusText.textContent = msg;
+      setTimeout(() => {
+        delete statusText.dataset.custom;
+        updateStatusDisplay();
+      }, 4500);
+    }
+
     function renderStudentDropdown() {
+      const pending = getPendingIndices();
       studentSelect.innerHTML = "";
       students.forEach((row, idx) => {
         const opt = document.createElement("option");
@@ -371,8 +443,9 @@
         const nama = row[1] || "Tanpa Nama";
         const kelas = row[2] || "";
         const unggulan = row[5] || row[4] || "";
+        const tagPending = pending.includes(idx) ? " [Lokal]" : "";
         opt.value = idx;
-        opt.textContent = `${no}. ${nama} — Kelas ${kelas} ${unggulan}`.trim();
+        opt.textContent = `${no}. ${nama} — Kelas ${kelas} ${unggulan}${tagPending}`.trim();
         studentSelect.appendChild(opt);
       });
       studentSelect.value = currentIndex;
@@ -404,7 +477,7 @@
       return currentRow;
     }
 
-    async function postToGas(payload) {
+    async function postStudentToGas(row) {
       const url = getGasUrl();
       if (!url) {
         throw new Error("URL Web App Google Apps Script belum diisi.");
@@ -412,7 +485,12 @@
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          action: "upsertStudent",
+          no: row[0],
+          nama: row[1],
+          cols60: row
+        })
       });
       const text = await res.text();
       const json = JSON.parse(text);
@@ -422,21 +500,58 @@
       return json;
     }
 
+    async function syncPendingStudents() {
+      const pending = getPendingIndices();
+      if (pending.length === 0) {
+        connFeedback.textContent = "Tidak ada data lokal yang menunggu sinkronisasi.";
+        return;
+      }
+      if (!getGasUrl()) {
+        connFeedback.textContent = "Isi URL Web App terlebih dahulu sebelum sinkronisasi.";
+        return;
+      }
+
+      connFeedback.textContent = `Menyinkronkan ${pending.length} data siswa ke Google Sheets...`;
+      const remaining = [];
+      let syncedCount = 0;
+
+      for (const idx of pending) {
+        try {
+          await postStudentToGas(padRow60(students[idx]));
+          syncedCount++;
+        } catch (err) {
+          remaining.push(idx);
+        }
+      }
+
+      setPendingIndices(remaining);
+      renderStudentDropdown();
+
+      if (remaining.length === 0) {
+        connFeedback.textContent = `Semua data (${syncedCount} siswa) berhasil tersinkronisasi ke Google Sheets.`;
+        setTransientStatus("Semua data lokal tersinkronisasi ke Google Sheets");
+      } else {
+        connFeedback.textContent = `Tersinkron ${syncedCount} siswa, sisa ${remaining.length} gagal terkirim dan tetap aman di penyimpanan lokal.`;
+      }
+    }
+
     async function loadFromGas() {
       const url = getGasUrl();
       if (!url) return;
-      statusText.textContent = "Memuat data dari Google Sheets...";
+      setTransientStatus("Memuat data dari Google Sheets...");
       const res = await fetch(url + (url.includes("?") ? "&" : "?") + "action=getAll");
       const data = await res.json();
       if (!data || data.ok === false) {
         throw new Error((data && data.error) || "Gagal memuat data dari Apps Script.");
       }
       if (Array.isArray(data.rows) && data.rows.length > 0) {
-        students = data.rows.map(item => padRow60(item.cols60));
+        const pending = getPendingIndices();
+        const remoteRows = data.rows.map(item => padRow60(item.cols60));
+        // Pertahankan perubahan lokal yang belum tersinkronisasi agar tidak tertimpa
+        students = remoteRows.map((rRow, idx) => pending.includes(idx) && students[idx] ? padRow60(students[idx]) : rRow);
+        saveLocalStudents();
         loadStudentToForm(currentIndex);
-        statusText.textContent = "Data tersinkronisasi dengan Google Sheets";
-      } else {
-        updateConnectionBadge();
+        setTransientStatus("Data dimuat & disimpan ke memori lokal");
       }
     }
 
@@ -451,30 +566,51 @@
 
     document.getElementById("btnSaveUrl").addEventListener("click", () => {
       setGasUrl(gasUrlInput.value);
-      connFeedback.textContent = "URL Web App disimpan. Silakan klik Uji Koneksi & Muat Data.";
+      connFeedback.textContent = "URL Web App disimpan secara lokal.";
     });
 
     document.getElementById("btnTestConn").addEventListener("click", async () => {
       setGasUrl(gasUrlInput.value);
-      connFeedback.textContent = "Menguji koneksi ke Apps Script...";
+      connFeedback.textContent = "Mengambil data dari Google Sheets...";
       try {
         await loadFromGas();
-        connFeedback.textContent = "Koneksi berhasil dan data siswa termuat dari Google Sheets.";
+        connFeedback.textContent = "Berhasil memuat data dari Google Sheets ke penyimpanan lokal.";
       } catch (err) {
-        connFeedback.textContent = "Gagal terhubung: " + err.message;
+        connFeedback.textContent = "Gagal memuat dari Sheets (data lokal tetap aman): " + err.message;
       }
+    });
+
+    document.getElementById("btnSyncPending").addEventListener("click", async () => {
+      setGasUrl(gasUrlInput.value);
+      await syncPendingStudents();
     });
 
     document.getElementById("btnSeedSheet").addEventListener("click", async () => {
       setGasUrl(gasUrlInput.value);
-      connFeedback.textContent = "Mengirim data awal 32 siswa ke Google Sheets...";
+      connFeedback.textContent = "Mengirim seluruh data siswa ke Google Sheets...";
       try {
-        const result = await postToGas({ action: "bulkReplace", rows60: students });
-        connFeedback.textContent = `Data awal berhasil dikirim (${result.count ?? students.length} baris siswa).`;
-        updateConnectionBadge();
+        const res = await fetch(getGasUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "bulkReplace", rows60: students })
+        });
+        const json = await res.json();
+        if (json && json.ok === false) throw new Error(json.error || "Gagal");
+        setPendingIndices([]);
+        renderStudentDropdown();
+        connFeedback.textContent = `Seluruh data (${json.count ?? students.length} baris) berhasil dikirim ke Google Sheets.`;
       } catch (err) {
-        connFeedback.textContent = "Gagal mengirim data awal: " + err.message;
+        connFeedback.textContent = "Gagal mengirim ke Sheets (data tetap tersimpan di lokal): " + err.message;
       }
+    });
+
+    document.getElementById("btnResetLocal").addEventListener("click", () => {
+      if (!confirm("Kembalikan data lokal ke daftar awal 32 siswa dan hapus antrean sinkronisasi lokal?")) return;
+      students = JSON.parse(JSON.stringify(INITIAL_STUDENTS));
+      saveLocalStudents();
+      setPendingIndices([]);
+      loadStudentToForm(0);
+      connFeedback.textContent = "Data lokal telah direset ke daftar awal.";
     });
 
     studentSelect.addEventListener("change", e => {
@@ -492,59 +628,62 @@
     document.getElementById("gradeForm").addEventListener("submit", async e => {
       e.preventDefault();
       const updatedRow = readFormToRow();
-      students[currentIndex] = updatedRow;
+      const idxSaved = currentIndex;
+      students[idxSaved] = updatedRow;
+      saveLocalStudents();
+      markPending(idxSaved);
       renderStudentDropdown();
 
       if (!getGasUrl()) {
-        alert("Data diperbarui di tampilan saat ini. Isi URL Web App di menu Koneksi agar tersimpan ke Google Sheets.");
+        setTransientStatus("Tersimpan di penyimpanan lokal (URL Sheets belum diisi)");
+        alert("Data tersimpan aman di penyimpanan lokal browser. Anda bisa mengunduh .XLSX kapan saja atau menyinkronkannya nanti.");
         return;
       }
 
-      statusText.textContent = "Menyimpan data siswa ke Google Sheets...";
+      setTransientStatus("Menyimpan ke lokal & mengirim ke Google Sheets...");
       try {
-        const res = await postToGas({
-          action: "upsertStudent",
-          no: updatedRow[0],
-          nama: updatedRow[1],
-          cols60: updatedRow
-        });
-        statusText.textContent = "Tersimpan ke Google Sheets (" + (updatedRow[1] || "") + ")";
-        alert(`Data siswa berhasil disimpan ke baris ${res.rowNumber ?? "Sheet"}.`);
+        const res = await postStudentToGas(updatedRow);
+        clearPending(idxSaved);
+        renderStudentDropdown();
+        setTransientStatus("Tersimpan ke lokal & Google Sheets");
+        alert(`Data siswa tersimpan ke lokal dan Google Sheets (baris ${res.rowNumber ?? "Sheet"}).`);
       } catch (err) {
-        statusText.textContent = "Gagal menyimpan ke Google Sheets";
-        alert("Gagal menyimpan ke Google Sheets: " + err.message);
+        markPending(idxSaved);
+        renderStudentDropdown();
+        setTransientStatus("Tersimpan di lokal (gagal kirim ke Sheets)");
+        alert("Gagal mengirim ke Google Sheets (" + err.message + "), tetapi data sudah tersimpan aman di penyimpanan lokal dan bisa diunduh ke Excel atau disinkronkan nanti.");
       }
     });
 
     document.getElementById("btnClearStudent").addEventListener("click", async () => {
-      const namaSiswa = students[currentIndex][1] || "siswa ini";
+      const idxSaved = currentIndex;
+      const namaSiswa = students[idxSaved][1] || "siswa ini";
       if (!confirm(`Kosongkan seluruh isian nilai & catatan untuk ${namaSiswa}? Identitas siswa tetap dipertahankan.`)) {
         return;
       }
 
-      const clearedRow = padRow60(students[currentIndex]);
+      const clearedRow = padRow60(students[idxSaved]);
       for (let c = 8; c <= 60; c++) {
         clearedRow[c - 1] = "";
       }
-      students[currentIndex] = clearedRow;
-      loadStudentToForm(currentIndex);
+      students[idxSaved] = clearedRow;
+      saveLocalStudents();
+      markPending(idxSaved);
+      loadStudentToForm(idxSaved);
 
       if (!getGasUrl()) {
-        alert("Isian nilai siswa telah dikosongkan di layar.");
+        alert("Nilai siswa dikosongkan di penyimpanan lokal.");
         return;
       }
 
       try {
-        await postToGas({
-          action: "upsertStudent",
-          no: clearedRow[0],
-          nama: clearedRow[1],
-          cols60: clearedRow
-        });
-        statusText.textContent = "Nilai siswa dikosongkan di Google Sheets";
-        alert("Nilai siswa berhasil dikosongkan di Google Sheets.");
+        await postStudentToGas(clearedRow);
+        clearPending(idxSaved);
+        renderStudentDropdown();
+        setTransientStatus("Perubahan tersimpan di lokal & Google Sheets");
+        alert("Nilai siswa berhasil dikosongkan di lokal dan Google Sheets.");
       } catch (err) {
-        alert("Gagal mengosongkan data di Google Sheets: " + err.message);
+        alert("Gagal mengosongkan di Google Sheets, tetapi perubahan sudah tersimpan di penyimpanan lokal.");
       }
     });
 
@@ -581,7 +720,7 @@
       XLSX.writeFile(wb, "LEGER_NILAI_LAPORAN_AKTIVITAS_ASRAMA_DESEMBER_2026.xlsx");
     });
 
-    updateConnectionBadge();
+    updateStatusDisplay();
     loadStudentToForm(0);
     if (getGasUrl()) {
       loadFromGas().catch(() => {});
